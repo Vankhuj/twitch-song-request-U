@@ -1,0 +1,47 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "TwitchSongRequest",
+  "version": "1.0.0",
+  "identifier": "com.altha.song-request",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Twitch Song Request",
+        "width": 1120,
+        "height": 670,
+        "minWidth": 820,
+        "minHeight": 460,
+        "decorations": false,
+        "transparent": true,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.ico"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "active": true,
+      "endpoints": [
+        "https://github.com/Vankhuj/twitch-song-request-U/releases/latest/download/latest.json"
+      ],
+      "dialog": true,
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDUzRDk2REVCMjlBQjk0NjMKUldSamxLc3A2MjNaVTJ2N01zaS9QZ1Nsc2N0dTNUUDgrOStVMmVQU1hFMGJQSVM1SnMxOHBHMC8K"
+    }
+  }
+}

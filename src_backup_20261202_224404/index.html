@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Song Request &amp; Tokens</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar" data-tauri-drag-region>
+      <div class="topbar-left">
+        <span class="app-title">Song Request</span>
+        <div id="twitchIndicator" class="twitch-indicator disconnected" title="Estado de vinculaci   con Twitch">
+          <span class="led"></span>
+          <span id="twitchIndicatorText">Sin vincular</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="notif-wrapper">
+          <button id="notifBellBtn" class="icon-btn notif-bell-btn" type="button" title="Centro de notificaciones">
+            <span class="bell-icon">&#128276;</span>
+            <span id="notifBadge" class="notif-badge hidden">0</span>
+          </button>
+
+          <div id="notifDropdown" class="notif-dropdown hidden">
+            <div class="notif-header">
+              <span>Notificaciones</span>
+              <button id="clearNotifsBtn" class="mini-btn" type="button">Limpiar</button>
+            </div>
+            <div id="notifList" class="notif-list">
+              <div class="notif-empty">Sin alertas ni errores pendientes.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="window-controls">
+          <button id="btnMinimize" class="win-btn" type="button" title="Minimizar">&#8212;</button>
+          <button id="btnMaximize" class="win-btn" type="button" title="Maximizar">&#9744;</button>
+          <button id="btnClose" class="win-btn win-close" type="button" title="Cerrar">&#10005;</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="queue" type="button">Cola de Canción</button>
+      <button class="tab-btn" data-tab="tokens" type="button">Tokens y Ranking</button>
+      <button class="tab-btn" data-tab="settings" type="button">configuración  </button>
+    </nav>
+
+    <main class="content">
+      <section id="tab-queue" class="tab-panel active">
+        <div class="toolbar">
+          <div class="player-switch">
+            <span>Reproductor:</span>
+            <button id="btnModeYoutube" class="mode-btn active" type="button">YouTube</button>
+            <button id="btnModeSpotify" class="mode-btn" type="button">Spotify</button>
+
+            <label class="playback-toggle" title="Activa o desactiva la Reproducción   autom   de la cola">
+              <input id="togglePlaybackActive" type="checkbox" checked />
+              <span class="toggle-slider"></span>
+              <span id="playbackToggleLabel" class="toggle-text">Reproducción   activa</span>
+            </label>
+          </div>
+
+          <div class="queue-actions">
+            <button id="btnClaimNext" class="primary-btn" type="button">Siguiente Canción  </button>
+            <button id="btnPauseEnd" class="secondary-btn" type="button">Pausar al terminar</button>
+          </div>
+        </div>
+
+        <div class="manual-row">
+          <input id="manualUser" type="text" placeholder="Usuario (ej. viewer1)" />
+          <input id="manualSong" type="text" placeholder="Canción   o enlace" />
+          <select id="manualSource">
+            <option value="TOKEN">Token (-1)</option>
+            <option value="PUNTOS">Puntos de canal</option>
+          </select>
+          <button id="btnAddManual" class="primary-btn" type="button">Agregar</button>
+        </div>
+
+        <div id="statusBanner" class="status-banner">Listo para recibir solicitudes.</div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Usuario</th>
+                <th>Canción  </th>
+                <th>Origen</th>
+                <th>Saldo</th>
+                <th>Estado</th>
+                <th>Hora</th>
+                <th>Acciones  </th>
+              </tr>
+            </thead>
+            <tbody id="queueTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-tokens" class="tab-panel">
+        <div class="gtoken-box">
+          <input id="modActor" type="text" placeholder="Mod / Canal" />
+          <input id="gtokenAmount" type="number" min="1" max="3" value="1" />
+          <input id="gtokenTarget" type="text" placeholder="Usuario destino" />
+          <button id="btnGiveToken" class="primary-btn" type="button">Dar !gtoken (m   3/d  </button>
+        </div>
+
+        <div class="grid-two">
+          <div class="card">
+            <h3>Top Usuarios</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Tokens</th>
+                  <th>Pedidas</th>
+                </tr>
+              </thead>
+              <tbody id="topUsersBody"></tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <h3>Top Canción</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Canción  </th>
+                  <th>Veces</th>
+                  <th>  </th>
+                </tr>
+              </thead>
+              <tbody id="topSongsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Historial de Tokens</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Actor</th>
+                <th>Usuario</th>
+                <th>Cambio</th>
+                <th>Saldo</th>
+                <th>Motivo</th>
+                <th>Hora</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-settings" class="tab-panel">
+        <div class="settings-grid">
+          <div class="card">
+            <h3>Twitch y OAuth</h3>
+            <label>
+              Canal de Twitch
+              <input id="cfgChannel" type="text" placeholder="tu_canal" />
+            </label>
+            <label>
+              Client ID de Twitch
+              <input id="cfgClientId" type="text" placeholder="client_id de tu app Twitch" />
+            </label>
+            <label>
+              Redirect URI
+              <input id="cfgRedirectUri" type="text" value="http://localhost:3000" />
+            </label>
+            <label>
+              Token OAuth (oauth:...)
+              <input id="cfgTwitchToken" type="password" placeholder="oauth:xxxxxxxx" />
+            </label>
+            <div class="btn-row">
+              <button id="btnTwitchOauth" class="secondary-btn" type="button">Vincular en navegador</button>
+              <button id="btnTwitchLogout" class="danger-btn" type="button">Cerrar sesión  </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Recompensas y Navegador</h3>
+            <label class="checkbox-row">
+              <input id="cfgSubEnabled" type="checkbox" />
+              <span>Activar tokens por Sub / Resub</span>
+            </label>
+            <label>
+              Tokens por Sub
+              <input id="cfgSubTokens" type="number" min="0" value="1" />
+            </label>
+
+            <label class="checkbox-row">
+              <input id="cfgGiftEnabled" type="checkbox" />
+              <span>Activar Cada X subs regaladas</span>
+            </label>
+            <label>
+              Cada X subs regaladas
+              <input id="cfgGiftTokens" type="number" min="0" value="1" />
+            </label>
+
+            <label class="checkbox-row">
+              <input id="cfgBitsEnabled" type="checkbox" />
+              <span>Activar tokens por Bits</span>
+            </label>
+            <div class="inline-inputs">
+              <label>
+                Cada X bits
+                <input id="cfgBitsAmount" type="number" min="1" value="500" />
+              </label>
+              <label>
+                Tokens
+                <input id="cfgBitsTokens" type="number" min="0" value="1" />
+              </label>
+            </div>
+            <label class="checkbox-row">
+              <input id="cfgBitsProp" type="checkbox" />
+              <span>Proporcional a bits enviados</span>
+            </label>
+
+            <label>
+              Navegador para YouTube
+              <select id="cfgBrowserChoice">
+                <option value="default">Predeterminado del sistema</option>
+                <option value="chrome">Google Chrome</option>
+                <option value="brave">Brave</option>
+                <option value="firefox">Mozilla Firefox</option>
+                <option value="edge">Microsoft Edge</option>
+              </select>
+            </label>
+
+            <div class="btn-row">
+              <button id="btnSaveSettings" class="primary-btn" type="button">Guardar configuración  </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-footer">
+          <span id="appBuildLabel" class="build-label">Build: 0.1.0</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="main.js"></script>
+<div id="sr-floating-toast" style="position:fixed;right:20px;bottom:20px;z-index:99999;display:none;align-items:center;gap:10px;padding:12px 18px;border-radius:10px;background:#16a34a;color:#ffffff;font-weight:600;font-size:14px;box-shadow:0 10px 25px rgba(0,0,0,0.35);pointer-events:none;transition:opacity 0.2s ease;">
+  <span id="sr-floating-toast-text">Guardado con </span>
+</div>
+<script>
+(function () {
+  if (window.__srFloatingToastInit) return;
+  window.__srFloatingToastInit = true;
+  let timer = null;
+  window.showSrToast = function (msg, isError) {
+    const el = document.getElementById("sr-floating-toast");
+    const txt = document.getElementById("sr-floating-toast-text");
+    if (!el || !txt) return;
+    txt.textContent = msg || (isError ? "Ocurri un error" : "Guardado con ");
+    el.style.background = isError ? "#dc2626" : "#16a34a";
+    el.style.color = "#ffffff";
+    el.style.display = "flex";
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      el.style.display = "none";
+    }, 3000);
+  };
+
+  window.addEventListener("sr-action-toast", function (ev) {
+    const d = ev.detail || {};
+    window.showSrToast(d.message || "Guardado con ", Boolean(d.isError));
+  });
+
+  document.addEventListener("click", function (ev) {
+    const btn = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+    if (!btn) return;
+    const label = (btn.innerText || btn.textContent || "").trim().toLowerCase();
+    if (label.includes("guardar")) {
+      setTimeout(() => {
+        const el = document.getElementById("sr-floating-toast");
+        if (el && el.style.display === "none") {
+          window.showSrToast("Guardado con ", false);
+        }
+      }, 250);
+    }
+  }, true);
+
+  async function bindTauriEvents() {
+    try {
+      const evApi = window.__TAURI__ && window.__TAURI__.event;
+      if (evApi && typeof evApi.listen === "function") {
+        await evApi.listen("app-notification", function (event) {
+          const p = event.payload || {};
+          const isErr = p.level === "error";
+          const msg = isErr
+            ? (p.message || p.title || "Error al ejecutar la Acciones")
+            : "Guardado con ";
+          window.showSrToast(msg, isErr);
+        });
+      }
+    } catch (_) {}
+  }
+  bindTauriEvents();
+})();
+</script>
+</body>
+</html>

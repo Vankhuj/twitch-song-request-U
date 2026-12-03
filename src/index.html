@@ -1,0 +1,1334 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Song Request</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar" data-tauri-drag-region>
+      <div class="brand" data-tauri-drag-region>
+        <span class="app-title">Song Request</span>
+        <span id="twitchStatusPill" class="status-pill"><span class="dot offline"></span> Sin vincular</span>
+      </div>
+      <div class="window-controls">
+        <button id="btnNotifications" class="icon-btn" title="Notificaciones">🔔</button>
+        <button id="btnMinimize" class="win-btn" title="Minimizar">—</button>
+        <button id="btnClose" class="win-btn close" title="Cerrar">×</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="queue">Cola de Canción</button>
+      <button class="tab-btn" data-tab="ranking">Tokens y Ranking</button>
+      <button class="tab-btn" data-tab="settings">configuración</button>
+    </nav>
+
+    <main class="content">
+      <section id="tab-queue" class="tab-panel active" data-tab-panel="queue">
+        <div class="toolbar">
+          <div class="player-switch">
+            <span>Reproductor:</span>
+            <button id="btnYoutube" class="btn-pill active">YouTube</button>
+            <button id="btnSpotify" class="btn-pill">Spotify</button>
+            <label class="switch-label"><input id="toggleAutoplay" type="checkbox" checked /> Reproducción</label>
+          </div>
+          <div class="queue-actions">
+            <button id="btnNextSong" class="btn-primary">Siguiente Canción</button>
+            <button id="btnPauseEnd" class="btn-secondary">Pausar al terminar</button>
+          </div>
+        </div>
+        <div class="sr-search-row">
+            <input id="inpSongSearch" type="text" placeholder="Buscar canción..." />
+            <button id="btnSearchSong" type="button" class="sr-btn-secondary">Buscar</button>
+            <button id="btnAddSong" type="button" class="btn-primary">Agregar</button>
+          </div>
+              <div id="nowPlayingCard" class="card" style="width:100%;box-sizing:border-box;min-height:112px;display:flex;flex-direction:column;justify-content:space-between;padding:16px 20px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;">
+          <div style="min-width:0;flex:1;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span id="npStatusBadge" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#64748b;"></span>
+              <span id="npStatusLabel" style="font-size:12px;font-weight:600;letter-spacing:0.4px;text-transform:uppercase;color:#94a3b8;">En espera</span>
+              <span id="npPlatformTag" style="font-size:11px;padding:2px 8px;border-radius:999px;background:#262b3d;color:#cbd5e1;display:none;">Spotify</span>
+            </div>
+            <div id="npTrackTitle" style="font-size:17px;font-weight:600;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Sin reproducción activa</div>
+            <div id="npTrackArtist" style="font-size:13px;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div>
+          </div>
+          <div style="text-align:right;flex-shrink:0;">
+            <div style="font-size:11px;color:#94a3b8;">Duración</div>
+            <div id="npHeaderDuration" style="font-size:14px;font-weight:600;color:#e2e8f0;margin-top:2px;font-variant-numeric:tabular-nums;">00:00</div>
+          </div>
+        </div>
+        <div style="margin-top:14px;">
+          <div style="width:100%;height:6px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;">
+            <div id="npProgressFill" style="width:0%;height:100%;background:linear-gradient(90deg,#8b5cf6,#22c55e);border-radius:999px;transition:width 0.35s linear;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:#94a3b8;font-variant-numeric:tabular-nums;">
+            <span id="npTimeElapsed">00:00</span>
+            <span id="npTimeTotal">00:00</span>
+          </div>
+        </div>
+        <div id="playerStatusBanner" style="display:none;">Listo para recibir solicitudes.</div>
+      </div>
+        <div class="card">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Usuario</th>
+                <th>Canción</th>
+                <th>Artista</th>
+                <th>Origen</th>
+                <th>Saldo</th>
+                <th>Estado</th>
+                <th>Hora</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="queueBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-ranking" class="tab-panel" data-tab-panel="ranking" style="display:none;">
+        <div class="add-row">
+          <input id="gtokenActor" type="text" placeholder="Mod / Canal" />
+          <input id="gtokenAmount" type="number" value="1" min="1" />
+          <input id="gtokenUser" type="text" placeholder="Usuario destino" />
+          <button id="btnGiveToken" class="btn-primary">Dar !gtoken (m 3/d</button>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Top Usuarios</h3>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Tokens</th>
+                  <th>Pedidas</th>
+                </tr>
+              </thead>
+              <tbody id="topUsersBody"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <h3>Top Canción</h3>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Canción</th>
+                <th>Artista</th>
+                  <th>Veces</th>
+                </tr>
+              </thead>
+              <tbody id="topSongsBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Historial de Tokens</h3>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Mod</th>
+                <th>Usuario</th>
+                <th>Tokens</th>
+                <th>Saldo total</th>
+                <th>Hora</th>
+              </tr>
+            </thead>
+            <tbody id="tokenHistoryBody"></tbody>
+          </table>
+        </div>
+
+                <div class="card" style="margin-top: 16px; width: 100%; box-sizing: border-box;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;">Historial de Canciones</h3>
+            <button type="button" id="btnClearSongHistory" style="background:#262b3d;color:#cbd5e1;border:1px solid #374151;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;">Limpiar historial</button>
+          </div>
+          <div style="width:100%;overflow-x:auto;">
+            <table class="table" style="width:100%;border-collapse:collapse;table-layout:fixed;text-align:left;">
+              <thead>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.08);color:#94a3b8;font-size:13px;font-weight:500;">
+                  <th style="width:22%;padding:10px 12px;font-weight:500;">Usuario</th>
+                  <th style="width:36%;padding:10px 12px;font-weight:500;">Título</th>
+                  <th style="width:27%;padding:10px 12px;font-weight:500;">Artista</th>
+                  <th style="width:15%;padding:10px 12px;font-weight:500;">Duración</th>
+                </tr>
+              </thead>
+              <tbody id="songHistoryTableBody" style="font-size:13px;"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-settings" class="tab-panel" data-tab-panel="settings" style="display:none;">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Twitch y OAuth</h3>
+            <label>Canal de Twitch</label>
+            <input id="cfgChannel" type="text" placeholder="tu_canal" />
+            <label>Client ID de Twitch</label>
+            <input id="cfgClientId" type="text" placeholder="client_id de tu app Twitch" />
+            <label>Redirect URI</label>
+            <input id="cfgRedirectUri" type="text" value="http://localhost:3000" />
+            <label>Token OAuth (oauth:...)</label>
+            <input id="cfgOauth" type="password" placeholder="oauth:xxxxxxxx" />
+            <div class="row-actions">
+              <button id="btnLinkBrowser" class="btn-secondary">Iniciar sesión</button>
+              <button id="btnLogout" class="btn-danger">Cerrar sesión</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Recompenzas</h3>
+            <label class="toggle-row">
+              <span>Sub / Resub</span>
+              <input id="cfgSubTokens" type="checkbox" />
+            </label>
+            <label>Tokens por Sub</label>
+            <input id="cfgSubAmount" type="number" value="1" />
+            <label class="toggle-row">
+              <span>Subs de regalo</span>
+              <input id="cfgGiftTokens" type="checkbox" />
+            </label>
+            <div class="grid-2">
+              <div>
+                <label>Subs</label>
+                <input id="cfgGiftStep" type="number" value="1" min="1" />
+              </div>
+              <div>
+                <label>Tokens</label>
+                <input id="cfgGiftReward" type="number" value="1" min="1" />
+              </div>
+            </div>
+            <label class="toggle-row">
+              <span>Bits</span>
+              <input id="cfgBitTokens" type="checkbox" />
+            </label>
+            <div class="grid-2">
+              <div>
+                <label>Bits</label>
+                <input id="cfgBitsStep" type="number" value="500" />
+              </div>
+              <div>
+                <label>Tokens</label>
+                <input id="cfgBitsReward" type="number" value="1" />
+              </div>
+            </div>
+            <label>Navegador para YouTube</label>
+            <select id="cfgBrowser">
+              <option value="default">Predeterminado del sistema</option>
+              <option value="brave">Brave</option>
+              <option value="chrome">Google Chrome</option>
+              <option value="edge">Microsoft Edge</option>
+              <option value="firefox">Mozilla Firefox</option>
+              <option value="opera">Opera / Opera GX</option>
+              <option value="vivaldi">Vivaldi</option>
+            </select>
+            <button id="btnSaveConfig" class="btn-primary">Guardar configuración</button>
+          </div>
+        </div>
+        <div class="build-footer">Build: 0.1.0</div>
+      </section>
+    </main>
+  </div>
+  <script src="main.js"></script>
+<script id="sr-nav-fix">
+  (function () {
+    function openTab(key) {
+      document.querySelectorAll(".tab-btn").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-tab") === key);
+      });
+      document.querySelectorAll(".tab-panel").forEach(function (p) {
+        var pk = p.getAttribute("data-tab-panel") || (p.id || "").replace(/^tab-/, "");
+        var show = pk === key;
+        p.classList.toggle("active", show);
+        p.style.setProperty("display", show ? "block" : "none", "important");
+      });
+    }
+
+    document.addEventListener("click", function (ev) {
+      var tab = ev.target && ev.target.closest ? ev.target.closest(".tab-btn") : null;
+      if (tab) {
+        var k = tab.getAttribute("data-tab");
+        if (k) {
+          ev.preventDefault();
+          openTab(k);
+        }
+        return;
+      }
+      var invoke = window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke;
+      if (typeof invoke === "function") {
+        if (ev.target.closest("#btnMinimize")) invoke("minimize_window").catch(function () {});
+        if (ev.target.closest("#btnClose")) invoke("close_window").catch(function () {});
+      }
+    }, true);
+  })();
+</script>
+<div id="srSaveToast">Guardado exitoso</div>
+<style id="sr-toast-style">
+  #srSaveToast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    background: #22c55e;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 12px 18px;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    z-index: 99999;
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  #srSaveToast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+<div id="srSaveToast">Guardado exitoso</div>
+<script id="sr-toast-script">
+  (function () {
+    var STORAGE_KEY = "sr_saved_config_v1";
+    var timer = null;
+
+    function showSavedToast() {
+      var el = document.getElementById("srSaveToast");
+      if (!el) return;
+      el.classList.add("show");
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () {
+        el.classList.remove("show");
+      }, 2500);
+    }
+
+    function readFormState() {
+      var panel = document.getElementById("tab-settings") || document;
+      var state = { byId: {}, byIndex: [] };
+      var controls = panel.querySelectorAll("input, select, textarea");
+      controls.forEach(function (el, idx) {
+        var val = el.type === "checkbox" ? !!el.checked : el.value;
+        if (el.id) state.byId[el.id] = val;
+        state.byIndex[idx] = { type: el.type || el.tagName.toLowerCase(), value: val };
+      });
+      return state;
+    }
+
+    function applyFormState(state) {
+      if (!state || typeof state !== "object") return;
+      var panel = document.getElementById("tab-settings") || document;
+      var controls = panel.querySelectorAll("input, select, textarea");
+      controls.forEach(function (el, idx) {
+        var hasId = el.id && Object.prototype.hasOwnProperty.call(state.byId || {}, el.id);
+        var val = hasId ? state.byId[el.id] : (state.byIndex && state.byIndex[idx] ? state.byIndex[idx].value : undefined);
+        if (val === undefined) return;
+        if (el.type === "checkbox") {
+          el.checked = !!val;
+        } else {
+          el.value = val;
+        }
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    }
+
+    function buildBackendPayload(state) {
+      var b = (state && state.byId) || {};
+      var num = function (v, def) { var n = Number(v); return isFinite(n) && n > 0 ? n : def; };
+      return {
+        twitch_channel: String(b.cfgChannel || b.cfgTwitchChannel || "").trim(),
+        channel: String(b.cfgChannel || b.cfgTwitchChannel || "").trim(),
+        client_id: String(b.cfgClientId || "").trim(),
+        redirect_uri: String(b.cfgRedirectUri || "http://localhost:3000").trim(),
+        oauth_token: String(b.cfgOauthToken || b.cfgToken || "").trim(),
+        sub_tokens_enabled: !!b.cfgSubTokens,
+        enable_sub_tokens: !!b.cfgSubTokens,
+        sub_tokens: num(b.cfgSubAmount, 1),
+        tokens_per_sub: num(b.cfgSubAmount, 1),
+        gift_tokens_enabled: !!b.cfgGiftTokens,
+        enable_gift_tokens: !!b.cfgGiftTokens,
+        gift_sub_step: num(b.cfgGiftStep, 1),
+        gift_sub_reward: num(b.cfgGiftReward, 1),
+        gift_tokens_reward: num(b.cfgGiftReward, 1),
+        bit_tokens_enabled: !!b.cfgBitTokens,
+        enable_bit_tokens: !!b.cfgBitTokens,
+        bits_step: num(b.cfgBitsStep, 500),
+        bits_reward: num(b.cfgBitsReward, 1),
+        proportional_bits: false,
+        youtube_browser: String(b.cfgBrowser || "default"),
+        browser: String(b.cfgBrowser || "default")
+      };
+    }
+
+    function syncBackend(payload) {
+      var invoke = window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke;
+      if (typeof invoke !== "function") return;
+      ["save_config", "update_config", "set_config", "save_settings"].forEach(function (cmd) {
+        invoke(cmd, { config: payload, settings: payload }).catch(function () {});
+      });
+    }
+
+    function persistConfig(silent) {
+      var state = readFormState();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      syncBackend(buildBackendPayload(state));
+      if (!silent) {
+        showSavedToast();
+      }
+    }
+
+    function restoreConfig() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          applyFormState(JSON.parse(raw));
+        }
+      } catch (e) {}
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", restoreConfig);
+    } else {
+      restoreConfig();
+    }
+    setTimeout(restoreConfig, 250);
+
+    // Guardado automático silencioso al activar/desactivar switches de Recompenzas
+    document.addEventListener("change", function (ev) {
+      var target = ev.target;
+      if (!target || target.type !== "checkbox") return;
+      if (target.closest("#tab-settings") || target.closest(".toggle-row")) {
+        persistConfig(true);
+      }
+    }, true);
+
+    // Guardado manual con aviso verde al pulsar Guardar configuración
+    document.addEventListener("click", function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+      if (!btn) return;
+      var txt = (btn.textContent || "").trim().toLowerCase();
+      if (btn.id === "btnSaveConfig" || txt.indexOf("guardar") !== -1) {
+        persistConfig(false);
+      }
+    }, true);
+  })();
+</script>
+<script id="sr-oauth-fix">
+  (function () {
+    var OAUTH_SCOPES = "chat:read chat:edit channel:read:subscriptions bits:read";
+
+    function getFieldVal(ids, fallback) {
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (el && String(el.value || "").trim()) {
+          return String(el.value).trim();
+        }
+      }
+      return fallback;
+    }
+
+    function setLinkedBadge(channelName) {
+      var badge = document.querySelector(".status-pill, .badge, header span, .topbar span");
+      var allSpans = document.querySelectorAll("span, div");
+      for (var i = 0; i < allSpans.length; i++) {
+        var s = allSpans[i];
+        if (s.children.length === 0 && /sin vincular|vinculado/i.test(s.textContent || "")) {
+          var target = s.parentElement && s.parentElement.querySelector(".dot") ? s.parentElement : s;
+          target.innerHTML = '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;"></span>Vinculado' + (channelName ? " (" + channelName + ")" : "");
+          break;
+        }
+      }
+    }
+
+    function buildTwitchAuthUrl() {
+      var clientId = getFieldVal(["cfgClientId", "clientId"], "");
+      var redirectUri = getFieldVal(["cfgRedirectUri", "redirectUri"], "http://localhost:3000");
+      if (!clientId) {
+        alert("Ingresa primero tu Client ID de Twitch y guarda la configuración.");
+        return null;
+      }
+      var state = Math.random().toString(36).slice(2);
+      try { localStorage.setItem("sr_oauth_state", state); } catch (e) {}
+      return (
+        "https://id.twitch.tv/oauth2/authorize" +
+        "?client_id=" + encodeURIComponent(clientId) +
+        "&redirect_uri=" + encodeURIComponent(redirectUri) +
+        "&response_type=token" +
+        "&scope=" + encodeURIComponent(OAUTH_SCOPES) +
+        "&force_verify=true" +
+        "&state=" + encodeURIComponent(state)
+      );
+    }
+
+    function openExternalUrl(url) {
+      var invoke = window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke;
+      if (typeof invoke === "function") {
+        invoke("plugin:opener|open_url", { url: url })
+          .catch(function () { return invoke("plugin:shell|open", { path: url }); })
+          .catch(function () { return invoke("open_url", { url: url }); })
+          .catch(function () { window.open(url, "_blank"); });
+      } else {
+        window.open(url, "_blank");
+      }
+    }
+
+    function triggerTwitchLogin() {
+      var clientId = getFieldVal(["cfgClientId", "clientId"], "");
+      var redirectUri = getFieldVal(["cfgRedirectUri", "redirectUri"], "http://localhost:3000");
+      var channel = getFieldVal(["cfgChannel", "cfgTwitchChannel", "channel"], "");
+      var authUrl = buildTwitchAuthUrl();
+      if (!authUrl) return;
+
+      var invoke = window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke;
+      if (typeof invoke === "function") {
+        // Intentar primero el comando nativo de Tauri (que levanta el listener en localhost:3000)
+        invoke("start_twitch_oauth", {
+          clientId: clientId,
+          client_id: clientId,
+          redirectUri: redirectUri,
+          redirect_uri: redirectUri,
+          channel: channel
+        }).catch(function () {
+          return invoke("twitch_oauth_login", {
+            clientId: clientId,
+            client_id: clientId,
+            redirectUri: redirectUri,
+            redirect_uri: redirectUri
+          });
+        }).catch(function () {
+          // Si el comando nativo tiene otro nombre o no abre navegador, abrir URL directamente
+          openExternalUrl(authUrl);
+        });
+      } else {
+        openExternalUrl(authUrl);
+      }
+    }
+
+    // Capturar token si la ventana recibe el fragmento #access_token=...
+    function checkHashToken() {
+      if (window.location.hash && window.location.hash.indexOf("access_token=") !== -1) {
+        var params = new URLSearchParams(window.location.hash.substring(1));
+        var token = params.get("access_token");
+        if (token) {
+          var formatted = token.indexOf("oauth:") === 0 ? token : "oauth:" + token;
+          var tokenInput = document.getElementById("cfgOauthToken") || document.getElementById("cfgToken");
+          if (tokenInput) {
+            tokenInput.value = formatted;
+            tokenInput.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          var ch = getFieldVal(["cfgChannel", "cfgTwitchChannel", "channel"], "");
+          setLinkedBadge(ch);
+          history.replaceState(null, "", window.location.pathname);
+        }
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", function () {
+      checkHashToken();
+      var tokenInput = document.getElementById("cfgOauthToken") || document.getElementById("cfgToken");
+      if (tokenInput && /^oauth:[a-z0-9]{10,}/i.test(String(tokenInput.value || "").trim())) {
+        setLinkedBadge(getFieldVal(["cfgChannel", "cfgTwitchChannel", "channel"], ""));
+      }
+    });
+
+    document.addEventListener("click", function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+      if (!btn) return;
+      var txt = (btn.textContent || "").trim().toLowerCase();
+      if (btn.id === "btnLinkTwitch" || btn.id === "btnOauthLogin" || txt === "iniciar sesión" || txt === "vincular") {
+        ev.preventDefault();
+        triggerTwitchLogin();
+      }
+    }, true);
+  })();
+</script>
+<script id="sr-player-fix">
+  (function () {
+    var PLAYER_KEY = "sr_active_player_v1";
+
+    function findPlayerButtons() {
+      var btns = Array.from(document.querySelectorAll("button"));
+      var yt = btns.find(function (b) { return b.id === "btnPlayerYoutube" || /^youtube$/i.test((b.textContent || "").trim()); });
+      var sp = btns.find(function (b) { return b.id === "btnPlayerSpotify" || /^spotify$/i.test((b.textContent || "").trim()); });
+      return { yt: yt, sp: sp };
+    }
+
+    function setActivePlayer(mode, persist) {
+      var pair = findPlayerButtons();
+      if (!pair.yt || !pair.sp) return;
+
+      var isSp = mode === "spotify";
+      pair.yt.classList.toggle("active", !isSp);
+      pair.yt.classList.toggle("btn-primary", !isSp);
+      pair.sp.classList.toggle("active", isSp);
+      pair.sp.classList.toggle("btn-primary", isSp);
+
+      if (isSp) {
+        pair.sp.style.setProperty("background", "var(--accent, #8b5cf6)", "important");
+        pair.sp.style.setProperty("color", "#ffffff", "important");
+        pair.yt.style.setProperty("background", "#25293a", "important");
+        pair.yt.style.setProperty("color", "#e5e7eb", "important");
+      } else {
+        pair.yt.style.setProperty("background", "var(--accent, #8b5cf6)", "important");
+        pair.yt.style.setProperty("color", "#ffffff", "important");
+        pair.sp.style.setProperty("background", "#25293a", "important");
+        pair.sp.style.setProperty("color", "#e5e7eb", "important");
+      }
+
+      if (persist) {
+        try { localStorage.setItem(PLAYER_KEY, isSp ? "spotify" : "youtube"); } catch (e) {}
+        var invoke = window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke;
+        if (typeof invoke === "function") {
+          ["set_player", "set_provider", "update_player"].forEach(function (cmd) {
+            invoke(cmd, { player: isSp ? "spotify" : "youtube", provider: isSp ? "spotify" : "youtube" }).catch(function () {});
+          });
+        }
+      }
+    }
+
+    document.addEventListener("click", function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+      if (!btn) return;
+      var txt = (btn.textContent || "").trim().toLowerCase();
+      if (btn.id === "btnPlayerYoutube" || txt === "youtube") {
+        ev.preventDefault();
+        setActivePlayer("youtube", true);
+      } else if (btn.id === "btnPlayerSpotify" || txt === "spotify") {
+        ev.preventDefault();
+        setActivePlayer("spotify", true);
+      }
+    }, true);
+
+    function restorePlayer() {
+      var saved = "youtube";
+      try { saved = localStorage.getItem(PLAYER_KEY) || "youtube"; } catch (e) {}
+      setActivePlayer(saved, false);
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", restorePlayer);
+    } else {
+      restorePlayer();
+    }
+  })();
+</script>
+<script id="sr-search-fix">
+  (function () {
+    var queue = [];
+    var currentSong = null;
+    var currentSongConfirmedPlaying = false;
+    var lastMediaTitle = "";
+    var lastMediaPos = 0;
+    var monitorBusy = false;
+    var skipCooldownUntil = 0;
+
+    function invokeCmd(cmd, args) {
+      var inv = window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke;
+      return typeof inv === "function" ? inv(cmd, args) : Promise.reject("no-tauri");
+    }
+
+    function parseSongAndArtist(raw) {
+      var text = String(raw || "").trim();
+      var sep = text.match(/\s+[-–—]\s+/);
+      if (sep) {
+        var idx = text.indexOf(sep[0]);
+        var song = text.slice(0, idx).trim();
+        var artist = text.slice(idx + sep[0].length).trim();
+        if (song && artist) {
+          return { song: song, artist: artist, searchQuery: song + " " + artist };
+        }
+      }
+      return { song: text, artist: "", searchQuery: text };
+    }
+
+    function getActivePlayer() {
+      try {
+        var saved = localStorage.getItem("sr_active_player_v1");
+        if (saved === "spotify" || saved === "youtube") return saved;
+      } catch (e) {}
+      var sp = document.getElementById("btnPlayerSpotify");
+      return (sp && sp.classList.contains("active")) ? "spotify" : "youtube";
+    }
+
+    function getSelectedBrowser() {
+      var sel = document.getElementById("cfgBrowser");
+      if (sel && sel.value) return sel.value;
+      try {
+        var raw = localStorage.getItem("sr_saved_config_v1");
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.byId && parsed.byId.cfgBrowser) return parsed.byId.cfgBrowser;
+        }
+      } catch (e) {}
+      return "default";
+    }
+
+    function isPlaybackSwitchOn() {
+      var sw = document.querySelector(".switch-label input[type='checkbox']");
+      return sw ? !!sw.checked : true;
+    }
+
+    function getStreamerName() {
+      var ch = document.getElementById("cfgChannel") || document.getElementById("cfgTwitchChannel");
+      if (ch && String(ch.value || "").trim()) return String(ch.value).trim();
+      return "Streamer";
+    }
+
+    function setBannerStatus(msg) {
+      var cards = document.querySelectorAll("#tab-queue .card, #tab-queue div");
+      for (var i = 0; i < cards.length; i++) {
+        var t = (cards[i].textContent || "").trim();
+        if (cards[i].children.length === 0 && /listo para recibir|reproduciendo|en espera|detenido|detenida|finalizada|cola terminada/i.test(t)) {
+          cards[i].textContent = msg;
+          break;
+        }
+      }
+    }
+
+    function launchPlatformSearch(entry, autoplay) {
+      if (!entry || !entry.searchQuery) return;
+      var browser = getSelectedBrowser();
+      var target = entry.player === "spotify"
+        ? "spotify:search:" + encodeURIComponent(entry.searchQuery)
+        : "https://www.youtube.com/results?search_query=" + encodeURIComponent(entry.searchQuery);
+
+      invokeCmd("open_media_target", {
+        target: target,
+        browser: browser,
+        autoplay: !!autoplay,
+        artist: entry.artist || ""
+      }).catch(function () {
+        var fallback = entry.player === "spotify"
+          ? "https://open.spotify.com/search/" + encodeURIComponent(entry.searchQuery)
+          : target;
+        window.open(fallback, "_blank");
+      });
+    }
+
+    function renderQueueTable() {
+      var tbody = document.querySelector("#tab-queue tbody, table tbody");
+      if (!tbody) return;
+      var rows = [];
+      if (currentSong) rows.push(currentSong);
+      queue.forEach(function (item) { rows.push(item); });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = "";
+        return;
+      }
+
+      tbody.innerHTML = rows.map(function (item, idx) {
+        var isPlaying = currentSong && item.id === currentSong.id;
+        var badge = isPlaying ? (currentSongConfirmedPlaying ? '<span style="color:#22c55e;font-weight:700;">Reproduciendo</span>' : '<span style="color:#3b82f6;font-weight:700;">Cargando...</span>')
+          : '<span style="color:#fbbf24;">En espera</span>';
+        var artistCell = item.artist ? item.artist.replace(/</g, "&lt;") : "—";
+        return (
+          "<tr>" +
+            "<td>" + (idx + 1) + "</td>" +
+            "<td>" + item.user.replace(/</g, "&lt;") + "</td>" +
+            "<td>" + item.song.replace(/</g, "&lt;") + "</td>" +
+            "<td>" + artistCell + "</td>" +
+            "<td>" + (item.player === "spotify" ? "Spotify" : "YouTube") + "</td>" +
+            "<td>Manual</td>" +
+            "<td>" + badge + "</td>" +
+            "<td>" + item.time + "</td>" +
+            '<td><button type="button" data-del-id="' + item.id + '" style="background:#ef4444;color:#fff;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:11px;">Quitar</button></td>' +
+          "</tr>"
+        );
+      }).join("");
+    }
+
+    function startNextInQueue(forcePlay) {
+      if (!forcePlay && !isPlaybackSwitchOn()) {
+        setBannerStatus("Reproducción apagada. Canciones en espera: " + queue.length);
+        renderQueueTable();
+        return;
+      }
+      if (queue.length === 0) {
+        currentSong = null;
+        lastMediaTitle = "";
+        lastMediaPos = 0;
+        setBannerStatus("Cola terminada. Reproducción detenida.");
+        renderQueueTable();
+        invokeCmd("windows_media_control", { action: "pause" }).catch(function () {});
+        return;
+      }
+
+      currentSong = queue.shift();
+      currentSongConfirmedPlaying = false;
+      lastMediaTitle = "";
+      lastMediaPos = 0;
+      skipCooldownUntil = Date.now() + 4500;
+      var label = currentSong.artist ? (currentSong.song + " - " + currentSong.artist) : currentSong.song;
+      setBannerStatus("Reproduciendo: " + label + " (" + (currentSong.player === "spotify" ? "Spotify" : "YouTube") + ")");
+      renderQueueTable();
+      launchPlatformSearch(currentSong, true);
+    }
+
+    function enqueueSong(rawInput, forceImmediatePlay) {
+      var parsed = parseSongAndArtist(rawInput);
+      if (!parsed.song) return;
+
+      var player = getActivePlayer();
+      var now = new Date();
+      var hhmm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+      var entry = {
+        id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 6),
+        user: getStreamerName(),
+        song: parsed.song,
+        artist: parsed.artist,
+        searchQuery: parsed.searchQuery,
+        player: player,
+        time: hhmm
+      };
+
+      var inp = document.getElementById("inpSongSearch");
+      if (inp) inp.value = "";
+
+      var displayLabel = entry.artist ? (entry.song + " - " + entry.artist) : entry.song;
+            if (window.__srRecordSongHistory) { window.__srRecordSongHistory(entry); }
+
+      invokeCmd("lookup_song_metadata", { query: entry.searchQuery })
+        .then(function (rawMeta) {
+          var meta = JSON.parse(rawMeta || "{}");
+          var changed = false;
+          if (meta && meta.artist) {
+            entry.artist = meta.artist;
+            changed = true;
+          }
+          if (meta && meta.title) {
+            entry.song = meta.title;
+            changed = true;
+          }
+          if (changed) {
+            renderQueueTable();
+            if (currentSong && currentSong.id === entry.id) {
+              var lbl = entry.artist ? (entry.song + " - " + entry.artist) : entry.song;
+              setBannerStatus("Reproduciendo: " + lbl + " (" + (entry.player === "spotify" ? "Spotify" : "YouTube") + ")");
+            }
+            if (window.__srUpdateSongHistoryMeta) {
+              window.__srUpdateSongHistoryMeta(entry.id, entry.song, entry.artist);
+            }
+          }
+        })
+        .catch(function () {});
+
+      // Si no hay canción de cola activa y el switch de Reproducción está encendido
+      if (isPlaybackSwitchOn() && !currentSong) {
+        // Si se presionó "Buscar", arrancarla de inmediato como canción activa
+        if (forceImmediatePlay) {
+          queue.unshift(entry);
+          startNextInQueue(false);
+          return;
+        }
+        // Si se presionó "Agregar", revisar si ya hay música sonando en el sistema
+        queue.push(entry);
+        renderQueueTable();
+        invokeCmd("windows_media_control", { action: "status", platform: getSelectedPlayerMode() })
+          .then(function (raw) {
+            var st = JSON.parse(raw || "{}");
+            if (st && st.playing) {
+              setBannerStatus("En espera (canción actual sonando): " + displayLabel);
+            } else {
+              startNextInQueue(false);
+            }
+          })
+          .catch(function () {
+            startNextInQueue(false);
+          });
+      } else {
+        queue.push(entry);
+        renderQueueTable();
+        setBannerStatus("Agregada a la cola en espera: " + displayLabel);
+      }
+    }
+
+    // Monitor automático: avanza SOLO cuando termina la canción actual
+    setInterval(function () {
+      if (monitorBusy || Date.now() < skipCooldownUntil) return;
+      if (!currentSong && queue.length === 0) return;
+
+      monitorBusy = true;
+      invokeCmd("windows_media_control", { action: "status", platform: getSelectedPlayerMode() })
+        .then(function (raw) {
+          var st = JSON.parse(raw || "{}");
+          if (!st) return;
+
+          if (currentSong && Boolean(st.playing) !== currentSongConfirmedPlaying) { currentSongConfirmedPlaying = Boolean(st.playing); renderQueueTable(); }
+          var curPos = Number(st.pos || 0);
+          var curEnd = Number(st.end || 0);
+          if (currentSong) {
+            var nextStatus = "Pendiente";
+            if (st.playing) {
+              nextStatus = "Reproduciendo";
+            } else if (st.paused || currentSong.status === "Reproduciendo" || currentSong.status === "Pausado") {
+              nextStatus = "Pausado";
+            }
+            if (currentSong.status !== nextStatus) {
+              currentSong.status = nextStatus;
+              renderQueueTable();
+            }
+          }
+          if (currentSong && st.playing && currentSong.status === "Reproduciendo") {
+            var updatedFromSession = false;
+            var normSession = String(st.title || "").toLowerCase();
+            var normCurrent = String(currentSong.song || "").toLowerCase();
+            if (st.title && normSession && (normSession.indexOf(normCurrent) !== -1 || normCurrent.indexOf(normSession) !== -1) && currentSong.song !== st.title) {
+              currentSong.song = st.title;
+              updatedFromSession = true;
+            }
+            if (st.artist && !currentSong.artist) {
+              currentSong.artist = st.artist;
+              updatedFromSession = true;
+            }
+            if (updatedFromSession) {
+              renderQueueTable();
+              var lblSync = currentSong.artist ? (currentSong.song + " - " + currentSong.artist) : currentSong.song;
+              setBannerStatus("Reproduciendo: " + lblSync + " (" + (currentSong.player === "spotify" ? "Spotify" : "YouTube") + ")");
+              if (window.__srUpdateSongHistoryMeta) {
+                window.__srUpdateSongHistoryMeta(currentSong.id, currentSong.song, currentSong.artist);
+              }
+            }
+          }
+          if (currentSong && curEnd > 5 && window.__srUpdateSongHistoryDuration) { window.__srUpdateSongHistoryDuration(currentSong.id, curEnd, st.title); }
+
+          if (st.title) {
+            if (st.playing) {
+              lastMediaTitle = st.title;
+              lastMediaPos = curPos;
+            } else if (st.title === lastMediaTitle) {
+              // Si se puso en pausa o se atrasó en pausa, actualizar posición sin disparar fin de canción
+              lastMediaPos = curPos;
+            }
+          }
+
+          // Solo marcar como terminada si:
+          // a) El reproductor llegó al final real (end - 1.2s) estando en reproducción o justo al terminar (pos >= end - 1.2)
+          // b) Cambió de canción automáticamente después de haber superado el 85% de la duración de la pista anterior
+          var reachedEnd = curEnd > 5 && curPos >= (curEnd - 1.2) && lastMediaPos >= (curEnd - 2.5);
+          var finishedAndSwitched = lastMediaTitle && st.title && st.title !== lastMediaTitle && (curEnd <= 0 || lastMediaPos >= (curEnd * 0.85));
+
+          if (reachedEnd || finishedAndSwitched) {
+            lastMediaTitle = "";
+            lastMediaPos = 0;
+            if (currentSong) {
+              if (queue.length > 0 && isPlaybackSwitchOn()) {
+                startNextInQueue(false);
+              } else {
+                currentSong = null;
+                renderQueueTable();
+                setBannerStatus("Canción finalizada. Reproducción detenida.");
+                invokeCmd("windows_media_control", { action: "pause" }).catch(function () {});
+              }
+            } else if (queue.length > 0 && isPlaybackSwitchOn()) {
+              startNextInQueue(false);
+            }
+          }
+        })
+        .catch(function () {})
+        .finally(function () { monitorBusy = false; });
+    }, 2500);
+
+    document.addEventListener("click", function (ev) {
+      var delBtn = ev.target && ev.target.closest ? ev.target.closest("[data-del-id]") : null;
+      if (delBtn) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        var delId = delBtn.getAttribute("data-del-id");
+        if (currentSong && currentSong.id === delId) {
+          currentSong = null;
+          if (queue.length > 0 && isPlaybackSwitchOn()) {
+            startNextInQueue(false);
+          } else {
+            renderQueueTable();
+            setBannerStatus("Canción quitada. Reproducción detenida.");
+            invokeCmd("windows_media_control", { action: "pause" }).catch(function () {});
+          }
+        } else {
+          queue = queue.filter(function (x) { return x.id !== delId; });
+          renderQueueTable();
+        }
+        return;
+      }
+
+      var btn = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+      if (!btn) return;
+      var txt = (btn.textContent || "").trim().toLowerCase();
+
+      if (btn.id === "btnSearchSong") {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        var inp = document.getElementById("inpSongSearch");
+        if (inp) enqueueSong(inp.value, true);
+      } else if (btn.id === "btnAddSong") {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        var inpAdd = document.getElementById("inpSongSearch");
+        if (inpAdd) enqueueSong(inpAdd.value, false);
+      } else if (txt === "siguiente canción" || btn.id === "btnNextSong") {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        // Descarta la canción actual sin importar en qué segundo vaya y pone la siguiente
+        currentSong = null;
+        startNextInQueue(true);
+      }
+    }, true);
+
+    document.addEventListener("change", function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest(".switch-label")) {
+        if (isPlaybackSwitchOn() && !currentSong && queue.length > 0) {
+          startNextInQueue(false);
+        }
+      }
+    }, true);
+
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" && ev.target && ev.target.id === "inpSongSearch") {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        enqueueSong(ev.target.value, true);
+      }
+    }, true);
+  })();
+</script>
+<script id="sr-song-history-fix">
+  (function () {
+    var HISTORY_KEY = "sr_song_history_v1";
+
+    function loadSongHistory() {
+      try {
+        var raw = localStorage.getItem(HISTORY_KEY);
+        var arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveSongHistory(list) {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 200)));
+      } catch (e) {}
+    }
+
+    function formatDuration(sec) {
+      var s = Math.floor(Number(sec || 0));
+      if (!s || s <= 0) return "--:--";
+      var mins = Math.floor(s / 60);
+      var rem = s % 60;
+      return String(mins).padStart(2, "0") + ":" + String(rem).padStart(2, "0");
+    }
+
+    function renderSongHistory() {
+      var tbody = document.getElementById("songHistoryTableBody");
+      if (!tbody) return;
+      var list = loadSongHistory();
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:#94a3b8;padding:12px;">Sin canciones registradas aún.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(function (item) {
+        var user = String(item.user || "Streamer").replace(/</g, "&lt;");
+        var title = String(item.title || "").replace(/</g, "&lt;");
+        var artist = item.artist ? String(item.artist).replace(/</g, "&lt;") : "—";
+        var dur = String(item.duration || "--:--").replace(/</g, "&lt;");
+        return (
+          '<tr style="border-bottom:1px solid rgba(255,255,255,0.05);">' +
+            '<td style="padding:10px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + user + "</td>" +
+            '<td style="padding:10px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + title + "</td>" +
+            '<td style="padding:10px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + artist + "</td>" +
+            '<td style="padding:10px 12px;">' + dur + "</td>" +
+          "</tr>"
+        );
+      }).join("");
+    }
+
+    window.__srRecordSongHistory = function (entry) {
+      if (!entry || !entry.song) return;
+      var list = loadSongHistory();
+      list.unshift({
+        id: entry.id || String(Date.now()),
+        user: entry.user || "Streamer",
+        title: entry.song,
+        artist: entry.artist || "",
+        duration: entry.duration || "--:--"
+      });
+      saveSongHistory(list);
+      renderSongHistory();
+    };
+
+        window.__srUpdateSongHistoryMeta = function (entryId, newTitle, newArtist) {
+      var list = loadSongHistory();
+      var changed = false;
+      for (var i = 0; i < list.length; i++) {
+        if ((entryId && list[i].id === entryId) || (!entryId && i === 0)) {
+          if (newTitle && list[i].title !== newTitle) {
+            list[i].title = newTitle;
+            changed = true;
+          }
+          if (newArtist && list[i].artist !== newArtist) {
+            list[i].artist = newArtist;
+            changed = true;
+          }
+          break;
+        }
+      }
+      if (changed) {
+        saveSongHistory(list);
+        renderSongHistory();
+      }
+    };
+
+    window.__srUpdateSongHistoryDuration = function (entryId, durationSec, detectedTitle) {
+      var formatted = formatDuration(durationSec);
+      if (formatted === "--:--") return;
+      var list = loadSongHistory();
+      var changed = false;
+      for (var i = 0; i < list.length; i++) {
+        if ((entryId && list[i].id === entryId) || (!entryId && i === 0)) {
+          if (list[i].duration === "--:--" || list[i].duration !== formatted) {
+            list[i].duration = formatted;
+            changed = true;
+          }
+          break;
+        }
+      }
+      if (changed) {
+        saveSongHistory(list);
+        renderSongHistory();
+      }
+    };
+
+    document.addEventListener("click", function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest("#btnClearSongHistory") : null;
+      if (btn) {
+        ev.preventDefault();
+        saveSongHistory([]);
+        renderSongHistory();
+      }
+    });
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", renderSongHistory);
+    } else {
+      renderSongHistory();
+    }
+  })();
+</script>
+<script id="sr-token-history-cols">
+  (function () {
+    function findTokenHistoryBody() {
+      var headings = document.querySelectorAll("h1,h2,h3,h4,div");
+      for (var i = 0; i < headings.length; i++) {
+        if ((headings[i].textContent || "").trim() === "Historial de Tokens") {
+          var card = headings[i].closest(".card") || headings[i].parentElement;
+          if (card) return card.querySelector("tbody");
+        }
+      }
+      return null;
+    }
+
+    function normalizeRows() {
+      var tbody = findTokenHistoryBody();
+      if (!tbody) return;
+      var rows = tbody.querySelectorAll("tr");
+      rows.forEach(function (tr) {
+        var cells = tr.querySelectorAll("td");
+        // Si el script base insertó 6 columnas [Actor, Usuario, Cambio, Saldo, Motivo, Hora], eliminar la columna Motivo (índice 4)
+        if (cells.length === 6) {
+          cells[4].remove();
+        }
+      });
+    }
+
+    function attachObserver() {
+      var tbody = findTokenHistoryBody();
+      if (!tbody) return;
+      normalizeRows();
+      var obs = new MutationObserver(function () {
+        normalizeRows();
+      });
+      obs.observe(tbody, { childList: true });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", attachObserver);
+    } else {
+      attachObserver();
+    }
+  })();
+</script>
+<script id="sr-default-twitch-id">
+  (function () {
+    var DEFAULT_TWITCH_CLIENT_ID = "gc160qcrv03a9bjocr6v8ihkvo5v20";
+    function applyDefaultClientId() {
+      var inputs = document.querySelectorAll('input[id*="twitch" i], input[id*="client" i], input[placeholder*="Client" i], input[placeholder*="Twitch" i]');
+      inputs.forEach(function (inp) {
+        if (inp.type !== "password" && !inp.value.trim()) {
+          inp.value = DEFAULT_TWITCH_CLIENT_ID;
+          inp.dispatchEvent(new Event("input", { bubbles: true }));
+          inp.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      });
+      ["twitchClientId", "twitch_client_id", "clientId", "sr_twitch_client_id"].forEach(function (k) {
+        if (!localStorage.getItem(k)) {
+          localStorage.setItem(k, DEFAULT_TWITCH_CLIENT_ID);
+        }
+      });
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", applyDefaultClientId);
+    } else {
+      applyDefaultClientId();
+    }
+  })();
+</script>
+<script id="sr-now-playing-card">
+  (function () {
+    var explicitPlayerMode = null;
+
+    function getSelectedPlayerMode() {
+      if (explicitPlayerMode === "youtube" || explicitPlayerMode === "spotify") {
+        return explicitPlayerMode;
+      }
+      var ytBtn = null;
+      var spBtn = null;
+      var btns = document.querySelectorAll("button");
+      for (var i = 0; i < btns.length; i++) {
+        var txt = (btns[i].textContent || "").trim().toLowerCase();
+        if (txt === "youtube") ytBtn = btns[i];
+        if (txt === "spotify") spBtn = btns[i];
+      }
+      if (ytBtn && spBtn) {
+        var ytBg = window.getComputedStyle(ytBtn).backgroundColor || "";
+        var spBg = window.getComputedStyle(spBtn).backgroundColor || "";
+        var ytNums = ytBg.match(/\d+/g);
+        var spNums = spBg.match(/\d+/g);
+        if (ytNums && spNums) {
+          var ytScore = Number(ytNums[0]) + Number(ytNums[2]);
+          var spScore = Number(spNums[0]) + Number(spNums[2]);
+          if (ytScore > spScore + 30) return "youtube";
+          if (spScore > ytScore + 30) return "spotify";
+        }
+      }
+      if (typeof selectedPlayer !== "undefined" && selectedPlayer) {
+        return String(selectedPlayer).toLowerCase();
+      }
+      return "spotify";
+    }
+
+    function fmtTime(sec) {
+      var s = Math.max(0, Math.floor(Number(sec) || 0));
+      var m = Math.floor(s / 60);
+      var r = s % 60;
+      return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+    }
+
+    function updateNowPlayingUI(st, mode) {
+      var badge = document.getElementById("npStatusBadge");
+      var label = document.getElementById("npStatusLabel");
+      var platformTag = document.getElementById("npPlatformTag");
+      var titleEl = document.getElementById("npTrackTitle");
+      var artistEl = document.getElementById("npTrackArtist");
+      var headerDurEl = document.getElementById("npHeaderDuration");
+      var fillEl = document.getElementById("npProgressFill");
+      var elapsedEl = document.getElementById("npTimeElapsed");
+      var totalEl = document.getElementById("npTimeTotal");
+      if (!titleEl) return;
+
+      var isYt = mode === "youtube";
+      platformTag.style.display = "inline-block";
+      platformTag.textContent = isYt ? "YouTube" : "Spotify";
+
+      var playing = Boolean(st && st.playing);
+      var paused = Boolean(st && st.paused);
+      var sysTitle = st && st.title ? String(st.title).trim() : "";
+      var sysArtist = st && st.artist ? String(st.artist).trim() : "";
+
+      // Si no hay sesión activa ni pausada en esa plataforma (por ejemplo está cerrada), dejar en blanco
+      if (!sysTitle || (!playing && !paused)) {
+        titleEl.textContent = "";
+        titleEl.innerHTML = "&nbsp;";
+        artistEl.textContent = "";
+        artistEl.innerHTML = "&nbsp;";
+        badge.style.background = "#64748b";
+        label.style.color = "#94a3b8";
+        label.textContent = "Sin reproducción";
+        elapsedEl.textContent = "00:00";
+        totalEl.textContent = "00:00";
+        if (headerDurEl) headerDurEl.textContent = "00:00";
+        fillEl.style.width = "0%";
+        return;
+      }
+
+      titleEl.textContent = sysTitle;
+      artistEl.textContent = sysArtist || (isYt ? "YouTube" : "Spotify");
+
+      if (playing) {
+        badge.style.background = "#22c55e";
+        label.style.color = "#22c55e";
+        label.textContent = "Reproduciendo";
+      } else {
+        badge.style.background = "#facc15";
+        label.style.color = "#facc15";
+        label.textContent = "Pausado";
+      }
+
+      var pos = Number(st.pos || 0);
+      var end = Number(st.end || 0);
+      var totalFmt = fmtTime(end);
+      elapsedEl.textContent = fmtTime(pos);
+      totalEl.textContent = totalFmt;
+      if (headerDurEl) headerDurEl.textContent = totalFmt;
+
+      var pct = end > 0 ? Math.min(100, Math.max(0, (pos / end) * 100)) : 0;
+      fillEl.style.width = pct.toFixed(1) + "%";
+    }
+
+    var lastPollSeq = 0;
+    function pollNowPlaying() {
+      var mode = getSelectedPlayerMode();
+      var seq = ++lastPollSeq;
+      if (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function") {
+        window.__TAURI__.core.invoke("windows_media_control", { action: "status", platform: mode })
+          .then(function (raw) {
+            if (seq !== lastPollSeq) return;
+            updateNowPlayingUI(JSON.parse(raw || "{}"), mode);
+          })
+          .catch(function () {
+            if (seq !== lastPollSeq) return;
+            updateNowPlayingUI(null, mode);
+          });
+      } else {
+        updateNowPlayingUI(null, mode);
+      }
+    }
+
+    document.addEventListener("click", function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+      if (!btn) return;
+      var t = (btn.textContent || "").trim().toLowerCase();
+      if (t === "youtube" || t === "spotify") {
+        explicitPlayerMode = t;
+        updateNowPlayingUI(null, t);
+        setTimeout(pollNowPlaying, 20);
+      }
+    }, true);
+
+    setInterval(pollNowPlaying, 400);
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", pollNowPlaying);
+    } else {
+      pollNowPlaying();
+    }
+  })();
+</script>
+</body>
+</html>
